@@ -87,7 +87,7 @@ jobs:
           mkdir -p android-download
           cp "$apk" "android-download/FilmCraft-Android-arm64-sdk${FILMCRAFT_ANDROID_SDK}-debug.apk"
           cp NOTICE LICENSE-MIT LICENSE-APACHE ATTRIBUTION.md docs/android-port.md android-download/
-          (cd android-download && sha256sum *.apk > SHA256SUMS.txt)
+          (cd android-download && sha256sum -- *.apk > SHA256SUMS.txt)
       - name: Upload experimental debug APK
         uses: actions/upload-artifact@v4
         with:
