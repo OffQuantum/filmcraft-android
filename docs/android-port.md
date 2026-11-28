@@ -24,6 +24,7 @@ The build regenerates Cargo.lock to account for the Android feature selection; r
 - [ ] Implement Android Storage Access Framework import/export and persistent media access.
 - [ ] Connect audio playback, then hardware MediaCodec decode/encode and benchmark thermal/memory behavior.
 - [ ] Adapt desktop docking and shortcuts for touch; support stylus, mouse and keyboard.
+- [ ] Restore Android accessibility integration (AccessKit requires GameActivity; the NativeActivity bootstrap disables only eframe's AccessKit feature on Android).
 - [ ] Remove upstream restricted ArtCraft branding before distribution; preserve MIT/Apache notices and attribution.
 - [ ] Test and commit the resolved lockfile; validate 16 KB page-size compatibility and release signing.
 

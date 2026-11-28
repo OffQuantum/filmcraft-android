@@ -22,7 +22,7 @@ Design principles:
 ## 1. Layers
 
 ```text
- L6  apps/filmcraft · apps/filmcraft-cli · apps/filmcraft-web
+ L6  apps/filmcraft · apps/filmcraft-cli · apps/filmcraft-web · apps/filmcraft-android
  L5  ui-egui · automation · platform
  L4  engine
  L3  render · gpu · export · golden (test-only)
@@ -32,8 +32,7 @@ Design principles:
      codecs/containers: isobmff · matroska · cfb · dnx · dng · craft-media (avi · mpegts · mxf · ogg) · craft-video (h264 decoder and encoder · hevc · vp9 · av1 · mpeg2 · apv · prores decoder and encoder) · craft-audio (aac · ac3 · mpa · opus · flac · mp3 encoder)
 ```
 
-Crates are named `filmcraft-<dir>` (`crates/time` is `filmcraft-time`). The apps are `filmcraft`
-and `filmcraft-cli`.
+Crates are named `filmcraft-<dir>` (`crates/time` is `filmcraft-time`). The apps are `filmcraft`, `filmcraft-cli`, `filmcraft-web`, and `filmcraft-android`.
 
 | Crate | Layer | Purpose |
 |---|---|---|
@@ -73,6 +72,7 @@ and `filmcraft-cli`.
 | `filmcraft` | L6 | desktop binary: eframe/wgpu window, cpal audio output, file dialogs, native macOS menu, TCP control server |
 | `filmcraft-cli` | L6 | headless CLI: `exec`, `run`, `inspect`, `describe`, `commands`, `import`, `export`, `render`, `probe`, `mcp`; `--bridge` targets the running app |
 | `filmcraft-web` | L6 | the browser app (wasm32): eframe web runner on WebGPU/WebGL2, Blob-backed services, OPFS recovery, WebAudio, WebCodecs, `window.filmcraft` API ([web.md](web.md)) |
+| `filmcraft-android` | L6 | experimental Android NativeActivity host: shared Rust engine and egui/wgpu editor, app-private storage and autosave ([android-port.md](android-port.md)) |
 
 ### What `cargo xtask layers` enforces
 
