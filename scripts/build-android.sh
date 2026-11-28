@@ -5,7 +5,12 @@ command -v cargo >/dev/null
 command -v gradle >/dev/null
 cargo ndk --version
 rustup target add aarch64-linux-android
-cargo ndk -t arm64-v8a -p 28 -o android/app/src/main/jniLibs build --release -p filmcraft-android
+# cargo-ndk 4.x uses --platform / -P for the API level; -p selects a Cargo package.
+if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
+    export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+    export ANDROID_NDK="$ANDROID_NDK_HOME"
+fi
+cargo ndk -t arm64-v8a --platform 28 -o android/app/src/main/jniLibs build --release -p filmcraft-android
 sdk_api="${FILMCRAFT_ANDROID_SDK:-36}"
 gradle -p android --no-daemon -PfilmcraftAndroidSdk="$sdk_api" :app:assembleDebug
 echo "Debug APK: android/app/build/outputs/apk/debug/app-debug.apk"
