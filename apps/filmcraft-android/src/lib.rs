@@ -2,7 +2,10 @@
 //! The first milestone is launching and editing the built-in demo, not a full mobile release.
 #![cfg(target_os = "android")]
 
-use filmcraft_engine::{Session, autosave::{self, AutosaveConfig}};
+use filmcraft_engine::{
+    Session,
+    autosave::{self, AutosaveConfig},
+};
 use filmcraft_ui_egui::FilmcraftApp;
 use winit::platform::android::activity::AndroidApp;
 
@@ -11,11 +14,7 @@ use winit::platform::android::activity::AndroidApp;
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 fn android_main(android_app: AndroidApp) {
-    android_logger::init_once(
-        android_logger::Config::default()
-            .with_tag("FilmCraftAndroid")
-            .with_max_level(log::LevelFilter::Info),
-    );
+    android_logger::init_once(android_logger::Config::default().with_tag("FilmCraftAndroid").with_max_level(log::LevelFilter::Info));
     let Some(data_dir) = android_app.internal_data_path() else {
         log::error!("Android did not supply a private application data directory");
         return;
@@ -32,11 +31,7 @@ fn android_main(android_app: AndroidApp) {
         }
     }
 
-    let options = eframe::NativeOptions {
-        android_app: Some(android_app),
-        renderer: eframe::Renderer::Wgpu,
-        ..Default::default()
-    };
+    let options = eframe::NativeOptions { android_app: Some(android_app), renderer: eframe::Renderer::Wgpu, ..Default::default() };
     let result = eframe::run_native(
         "FilmCraft Android (experimental)",
         options,

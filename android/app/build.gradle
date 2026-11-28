@@ -2,13 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+def sdkApi = providers.gradleProperty('filmcraftAndroidSdk').orElse('36').get().toInteger()
+
 android {
     namespace 'com.offquantum.filmcraft.android'
-    compileSdk 37
+    compileSdk sdkApi
     defaultConfig {
         applicationId 'com.offquantum.filmcraft.android'
         minSdk 28
-        targetSdk 37
+        targetSdk sdkApi
         versionCode 1
         versionName '0.20.1-android-dev'
         ndk {

@@ -1,22 +1,24 @@
 # Experimental native Android port
 
-This development branch adds a separate Rust cdylib host to the existing workspace. It uses the actual FilmCraft engine and egui editor, not a WebView. Android 17 (SDK 37), arm64-v8a, and Vulkan are the initial targets. Android API 28 is the native minimum. Desktop entry points are unchanged.
+This development branch adds a separate Rust cdylib host to the existing workspace. It uses the actual FilmCraft engine and egui editor, not a WebView. Android 17 devices, arm64-v8a, and Vulkan are the initial targets. CI defaults to compile/target API 36 for the first compatible smoke build because its SDK catalog did not expose API 37. API 37 remains an explicit workflow_dispatch option; Android 17-specific target behavior is not tested by the API 36 build. Android API 28 is the native minimum. Desktop entry points are unchanged.
 
 ## Build locally
 
-Install JDK 17, Gradle 8.13, Rust 1.95, Android SDK platform 37 and NDK r28c (28.2.13676358). Set ANDROID_HOME and ANDROID_NDK_HOME, then:
+Install JDK 17, Gradle 8.13, Rust 1.95, Android SDK platform 36 (or 37 if available) and NDK r28c (28.2.13676358). Set ANDROID_HOME and ANDROID_NDK_HOME, then:
 
     cargo install cargo-ndk --locked --version 4.1.2
     bash scripts/build-android.sh
+    # For an installed API 37 SDK: FILMCRAFT_ANDROID_SDK=37 bash scripts/build-android.sh
     adb install -r android/app/build/outputs/apk/debug/app-debug.apk
     adb shell am start -n com.offquantum.filmcraft.android/android.app.NativeActivity
     adb logcat -s FilmCraftAndroid
 
-The build regenerates Cargo.lock to account for the Android feature selection; review and commit the generated lockfile before requiring --locked in CI. The Gradle configuration targets SDK 37 using an older AGP; upgrade the plugin once a tested API-37 configuration is available.
+The build regenerates Cargo.lock to account for the Android feature selection; review and commit the generated lockfile before requiring --locked in CI. The Gradle configuration accepts -PfilmcraftAndroidSdk=37 for the separate API 37 build.
 
 ## Acceptance gates
 
-- [ ] Cross-compile and package a debug APK.
+- [ ] Cross-compile and package a debug APK (API 36 compatibility baseline).
+- [ ] Build with compile/target API 37 when the SDK is available.
 - [ ] Launch on a physical Android 17 ARM64 device with Vulkan; confirm the editor and demo timeline appear.
 - [ ] Exercise touch, back, suspend/resume, rotation, resize, and recovery.
 - [ ] Implement Android Storage Access Framework import/export and persistent media access.
