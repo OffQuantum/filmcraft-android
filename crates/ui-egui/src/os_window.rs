@@ -59,7 +59,14 @@ pub const fn name_for(identity: LaunchIdentity) -> &'static str {
 }
 
 pub fn name() -> &'static str {
-    name_for(identity())
+    #[cfg(target_os = "android")]
+    {
+        "FilmCraft Android Dev"
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        name_for(identity())
+    }
 }
 
 /// The version the UI shows (About): the exact compiled identity, announced by the desktop app.

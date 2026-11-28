@@ -13,11 +13,11 @@ Install JDK 17, Gradle 8.13, Rust 1.95, Android SDK platform 36 (or 37 if availa
     adb shell am start -n com.offquantum.filmcraft.android/android.app.NativeActivity
     adb logcat -s FilmCraftAndroid
 
-The build uses Cargo.lock with --locked. The Android package and three registry dependencies observed in the initial CI resolution have been recorded; the next CI run must verify the lockfile against Cargo's resolver. The Gradle configuration accepts -PfilmcraftAndroidSdk=37 for the separate API 37 build.
+The build uses Cargo.lock with --locked. The Android lockfile passed Cargo's resolver in Actions run 46141009017. The Gradle configuration accepts -PfilmcraftAndroidSdk=37 for the separate API 37 build.
 
 ## Acceptance gates
 
-- [ ] Cross-compile and package a debug APK (API 36 compatibility baseline).
+- [x] Cross-compile and package a debug APK (API 36 compatibility baseline; verified in Actions run 46141009017).
 - [ ] Build with compile/target API 37 when the SDK is available.
 - [ ] Launch on a physical Android 17 ARM64 device with Vulkan; confirm the editor and demo timeline appear.
 - [ ] Exercise touch, back, suspend/resume, rotation, resize, and recovery.
@@ -25,7 +25,12 @@ The build uses Cargo.lock with --locked. The Android package and three registry 
 - [ ] Connect audio playback, then hardware MediaCodec decode/encode and benchmark thermal/memory behavior.
 - [ ] Adapt desktop docking and shortcuts for touch; support stylus, mouse and keyboard.
 - [ ] Restore Android accessibility integration (AccessKit requires GameActivity; the NativeActivity bootstrap disables only eframe's AccessKit feature on Android).
-- [ ] Remove upstream restricted ArtCraft branding before distribution; preserve MIT/Apache notices and attribution.
-- [ ] Verify the committed lockfile with Cargo --locked; validate 16 KB page-size compatibility and release signing.
+- [ ] Verify restricted ArtCraft images are absent from the Android binary and audit remaining branding before wider distribution; preserve MIT/Apache notices and attribution.
+- [x] Verify the committed lockfile with Cargo --locked (run 46141009017).
+- [ ] Validate 16 KB page-size compatibility and release signing.
 
-No successful build or runtime test is asserted yet. The demo is the initial smoke target. File-picker integration, audio, hardware video codecs and release distribution are deliberately incomplete. Do not advertise this branch as a working mobile editor until device acceptance passes.
+The first API 36 ARM64 APK build succeeded in Actions run 46141009017. No runtime test is asserted yet. The demo is the initial smoke target. File-picker integration, audio, hardware video codecs and release distribution are deliberately incomplete. Do not advertise this branch as a working mobile editor until device acceptance passes.
+
+## Debug download
+
+The Android native bootstrap workflow uploads a seven-day ARM64 debug artifact after APK signature, alignment, known upstream image and license-asset checks. This is an unofficial development build for device testing, not a store release. Download the zip from the successful run's Artifacts section, extract the APK, and install it using adb or the system package installer. The artifact includes SHA256SUMS.txt and upstream notices. Android 17 launch, functionality, and complete redistribution compliance have not been verified.

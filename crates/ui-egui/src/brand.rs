@@ -1,11 +1,14 @@
 //! The ArtCraft wordmark (first-party trademark, used with permission; see `docs/brand/` and
 //! AGENTS.md `## This repository`, attribution), decoded once and kept as a texture.
 
+#[cfg(not(target_os = "android"))]
 const LOGO_LIGHT_INK: &[u8] = include_bytes!("../../../docs/brand/artcraft-logo-white.png");
+#[cfg(not(target_os = "android"))]
 const LOGO_DARK_INK: &[u8] = include_bytes!("../../../docs/brand/artcraft-logo.png");
 
 /// The wordmark for a dark (`dark = true`) or light UI: light ink on dark themes. Its aspect
 /// ratio is width / height of the returned texture.
+#[cfg(not(target_os = "android"))]
 pub fn wordmark(ctx: &egui::Context, dark: bool) -> Option<egui::TextureHandle> {
     let id = egui::Id::unique(("artcraft-wordmark", dark));
     if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
@@ -19,6 +22,12 @@ pub fn wordmark(ctx: &egui::Context, dark: bool) -> Option<egui::TextureHandle> 
     let tex = ctx.load_texture("artcraft-wordmark", color, egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
     Some(tex)
+}
+
+/// The unofficial Android fork does not ship upstream's restricted trademarks.
+#[cfg(target_os = "android")]
+pub fn wordmark(_ctx: &egui::Context, _dark: bool) -> Option<egui::TextureHandle> {
+    None
 }
 
 /// Draw the wordmark `height` points tall with its left edge at `left_center` (vertically centred).

@@ -4,6 +4,10 @@ on:
     paths:
       - 'apps/filmcraft-android/**'
       - 'android/**'
+      - 'crates/ui-egui/**'
+      - 'NOTICE'
+      - 'ATTRIBUTION.md'
+      - 'LICENSE-*'
       - 'scripts/build-android.sh'
       - '.github/workflows/android-bootstrap.yml'
       - 'Cargo.toml'
@@ -64,4 +68,31 @@ jobs:
         run: |
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep 'lib/arm64-v8a/libfilmcraft_android.so'
           git diff -- Cargo.lock
-      # Build verification only: no public distribution or release until branding and device tests are complete.
+      - name: Verify experimental APK and prepare download
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          python3 - "$apk" <<'PY'
+          import pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              native = archive.read("lib/arm64-v8a/libfilmcraft_android.so")
+              for mark in pathlib.Path("docs/brand").glob("*.png"):
+                  if mark.read_bytes() in native:
+                      raise SystemExit(f"Restricted upstream image embedded: {mark}")
+              for name in ("NOTICE", "LICENSE-MIT", "LICENSE-APACHE", "ATTRIBUTION.md"):
+                  if f"assets/licenses/{name}" not in archive.namelist():
+                      raise SystemExit(f"Missing license asset: {name}")
+          PY
+          mkdir -p android-download
+          cp "$apk" "android-download/FilmCraft-Android-arm64-sdk${FILMCRAFT_ANDROID_SDK}-debug.apk"
+          cp NOTICE LICENSE-MIT LICENSE-APACHE ATTRIBUTION.md docs/android-port.md android-download/
+          (cd android-download && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Upload experimental debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmcraft-android-arm64-sdk${{ env.FILMCRAFT_ANDROID_SDK }}-debug
+          path: android-download/
+          if-no-files-found: error
+          retention-days: 7
+      # Development artifact only; no store release or production signing.

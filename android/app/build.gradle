@@ -19,6 +19,7 @@ android {
     }
     sourceSets {
         main.jniLibs.srcDirs = ['src/main/jniLibs']
+        main.assets.srcDirs += [layout.buildDirectory.dir('generated/android-license-assets').get().asFile]
     }
 }
 
@@ -30,6 +31,15 @@ tasks.register('verifyNativeLibrary') {
         }
     }
 }
+tasks.register('stageAndroidLicenses', Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include 'NOTICE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md'
+    }
+    from(new File(rootProject.projectDir.parentFile, 'assets/fonts')) {
+        include 'OFL-*.txt'
+    }
+    into layout.buildDirectory.dir('generated/android-license-assets/licenses')
+}
 tasks.named('preBuild').configure {
-    dependsOn 'verifyNativeLibrary'
+    dependsOn 'verifyNativeLibrary', 'stageAndroidLicenses'
 }
