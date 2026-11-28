@@ -13,7 +13,7 @@ Install JDK 17, Gradle 8.13, Rust 1.95, Android SDK platform 36 (or 37 if availa
     adb shell am start -n com.offquantum.filmcraft.android/android.app.NativeActivity
     adb logcat -s FilmCraftAndroid
 
-The build regenerates Cargo.lock to account for the Android feature selection; review and commit the generated lockfile before requiring --locked in CI. The Gradle configuration accepts -PfilmcraftAndroidSdk=37 for the separate API 37 build.
+The build uses Cargo.lock with --locked. The Android package and three registry dependencies observed in the initial CI resolution have been recorded; the next CI run must verify the lockfile against Cargo's resolver. The Gradle configuration accepts -PfilmcraftAndroidSdk=37 for the separate API 37 build.
 
 ## Acceptance gates
 
@@ -26,6 +26,6 @@ The build regenerates Cargo.lock to account for the Android feature selection; r
 - [ ] Adapt desktop docking and shortcuts for touch; support stylus, mouse and keyboard.
 - [ ] Restore Android accessibility integration (AccessKit requires GameActivity; the NativeActivity bootstrap disables only eframe's AccessKit feature on Android).
 - [ ] Remove upstream restricted ArtCraft branding before distribution; preserve MIT/Apache notices and attribution.
-- [ ] Test and commit the resolved lockfile; validate 16 KB page-size compatibility and release signing.
+- [ ] Verify the committed lockfile with Cargo --locked; validate 16 KB page-size compatibility and release signing.
 
 No successful build or runtime test is asserted yet. The demo is the initial smoke target. File-picker integration, audio, hardware video codecs and release distribution are deliberately incomplete. Do not advertise this branch as a working mobile editor until device acceptance passes.
