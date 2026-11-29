@@ -204,6 +204,10 @@ pub(super) fn is_export_busy(app: &FilmcraftApp) -> bool {
 }
 
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+    if cfg!(target_os = "android") {
+        show_android(app, ui, rect);
+        return;
+    }
     let t = app.tokens;
     let left = Rect::from_min_size(rect.min, vec2(300.0, rect.height()));
     let right = Rect::from_min_max(pos2(rect.max.x - (rect.width() * 0.4).clamp(360.0, 640.0), rect.min.y), rect.max);
@@ -231,6 +235,57 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     preset_manager(app, ui.ctx());
     if app.session.export_queue.is_active() || app.session.jobs.iter().any(|j| !j.progress.finished.load(std::sync::atomic::Ordering::Relaxed)) {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+    }
+}
+
+fn show_android(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+    let ctx = ui.ctx().clone();
+    let t = app.tokens;
+    let id = egui::Id::unique("android-export-page");
+    let mut page = ctx.data(|d| d.get_temp::<usize>(id)).unwrap_or(0).min(2);
+    let tabs = ["Settings", "Preview / Go", "Queue"];
+    let w = rect.width() / tabs.len() as f32;
+    for (i, label) in tabs.into_iter().enumerate() {
+        let r = Rect::from_min_size(pos2(rect.min.x + i as f32 * w, rect.min.y), vec2(w, 48.0));
+        let resp = ui.interact(r, egui::Id::unique(("android-export-tab", i)), Sense::click());
+        ui.painter().rect_filled(r.shrink(2.0), 6.0, if page == i { t.accent } else { t.header_bg });
+        ui.painter().with_clip_rect(r).text(r.center(), Align2::CENTER_CENTER, label, Tokens::ui(13.0), t.text);
+        if resp.clicked() {
+            page = i;
+            ctx.data_mut(|d| d.insert_temp(id, page));
+        }
+    }
+    let body = Rect::from_min_max(pos2(rect.min.x, rect.min.y + 48.0), rect.max);
+    if body.height() < 32.0 {
+        return;
+    }
+    let Some(seq_id) = app.session.state.active_sequence else {
+        crate::dock::placeholder(ui, body, &t, tl!("Open a sequence to export"));
+        return;
+    };
+    sync_sequence(app);
+    let before = settings_json(&app.ui.export.settings);
+    let mut child = ui.new_child(egui::UiBuilder::new().id_salt("android-export-body").max_rect(body));
+    child.set_clip_rect(ui.clip_rect().intersect(body));
+    match page {
+        0 => settings_column(app, &mut child, body),
+        1 => {
+            egui::ScrollArea::vertical().id_salt("android-export-preview-scroll").auto_shrink([false, false]).show(&mut child, |ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(body.width().max(280.0) - 12.0, body.height().max(600.0)), Sense::hover());
+                preview_column(app, ui, r, seq_id);
+            });
+        }
+        _ => queue_column(app, &mut child, body),
+    }
+    if settings_json(&app.ui.export.settings) != before
+        && app.ui.export.preset != CUSTOM
+        && app.session.export_presets.find(&app.ui.export.preset).is_none_or(|p| settings_json(&p.settings) != settings_json(&app.ui.export.settings))
+    {
+        app.ui.export.preset = CUSTOM.into();
+    }
+    preset_manager(app, &ctx);
+    if is_export_busy(app) {
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
 }
 

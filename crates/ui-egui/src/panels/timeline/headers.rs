@@ -37,6 +37,54 @@ fn patch_button(ui: &mut egui::Ui, button: PatchButton<'_>) -> egui::Response {
 /// Draw only the visible track headers, including colour label, targeting, lock and header controls clipped to each row.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, rows: &[Row], rect: Rect, vclip: Rect, aclip: Rect, t: &Tokens) {
+    if cfg!(target_os = "android") {
+        draw_android_headers(app, ui, seq, rows, rect, vclip, aclip, t);
+    } else {
+        draw_desktop_headers(app, ui, seq, rows, rect, vclip, aclip, t);
+    }
+}
+
+/// Touch-friendly track targeting; the original desktop header renderer is kept separate.
+#[allow(clippy::too_many_arguments)]
+fn draw_android_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, rows: &[Row], rect: Rect, vclip: Rect, aclip: Rect, t: &Tokens) {
+    let hw = app.ui.timeline.header_w;
+    let tg = app.session.targeting();
+    let mut actions = Vec::new();
+    let mut header_menu = None;
+    let column = Rect::from_min_max(pos2(rect.min.x, vclip.min.y), pos2(rect.min.x + hw, aclip.max.y));
+    ui.interact(column, egui::Id::unique("hdr-column-menu"), Sense::click()).context_menu(|ui| track_column_menu(app, ui, &mut header_menu));
+    for r in rows {
+        let Some(tr) = seq.track(r.track) else { continue };
+        let clip_rect = if r.kind == TrackKind::Video { vclip } else { aclip };
+        let hrect = Rect::from_min_max(pos2(rect.min.x, r.rect.min.y), pos2(rect.min.x + hw, r.rect.max.y));
+        let visible = hrect.intersect(clip_rect);
+        if visible.height() <= 4.0 {
+            continue;
+        }
+        let label = format!("{}{}", if r.kind == TrackKind::Video { "V" } else { "A" }, r.index + 1);
+        track_header_popup(app, ui, visible, &label, r.track, r.kind == TrackKind::Video, &mut header_menu);
+        let targeted = tg.targeted.contains(&r.track);
+        let touch = visible.shrink(2.0);
+        let response = ui.interact(touch, egui::Id::unique(("android-track-target", r.track.0)), Sense::click());
+        let p = ui.painter().with_clip_rect(visible);
+        p.rect_filled(hrect, 0.0, t.tl_header_bg);
+        p.rect_filled(touch, 5.0, if targeted { t.accent } else { t.header_bg });
+        p.text(touch.center(), Align2::CENTER_CENTER, if tr.locked { format!("{label} L") } else { label.clone() }, Tokens::ui(13.0), t.text);
+        app.auto.add(&format!("timeline.track.{label}.target"), touch, "Toggle track targeting");
+        if response.clicked() {
+            actions.push((r.track, !targeted));
+        }
+    }
+    for (track, targeted) in actions {
+        if let Err(e) = app.session.execute("timeline.setTargeting", json!({"track": track.0, "targeted": targeted})) {
+            app.ui.status = e.to_string();
+        }
+    }
+    run_track_menu(app, ui, header_menu);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_desktop_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, rows: &[Row], rect: Rect, vclip: Rect, aclip: Rect, t: &Tokens) {
     let hw = app.ui.timeline.header_w;
     let tg = app.session.targeting();
     let mut actions: Vec<(String, Value)> = Vec::new();

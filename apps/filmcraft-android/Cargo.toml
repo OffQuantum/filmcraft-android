@@ -1,0 +1,24 @@
+[package]
+name = "filmcraft-android"
+description = "Experimental native Android host for the FilmCraft editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+# The Android activity loader needs one unmangled Rust entry point.
+[lints.rust]
+unsafe_code = "deny"
+
+[target.'cfg(target_os = "android")'.dependencies]
+filmcraft-engine = { workspace = true }
+filmcraft-ui-egui = { workspace = true }
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "android-native-activity"] }
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
+log = { workspace = true }
+android_logger = "0.15"
+serde_json = { workspace = true }

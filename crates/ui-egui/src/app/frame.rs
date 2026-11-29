@@ -53,6 +53,14 @@ impl FilmcraftApp {
         let t = self.tokens;
         let full = ui.max_rect();
         ui.painter().rect_filled(full, 0.0, t.app_bg);
+        if cfg!(target_os = "android") {
+            self.ui.fullscreen_program = false;
+            super::mobile::show(self, ui, full);
+            self.pending_timeline_drop = None;
+            panels::dialogs::show(self, &ctx);
+            panels::file_dialogs::show_overwrite(self, &ctx);
+            return;
+        }
         if self.ui.fullscreen_program {
             ui.painter().rect_filled(full, 0.0, egui::Color32::BLACK);
             panels::monitor::show(self, ui, full, panels::monitor::Which::Program);

@@ -11,6 +11,7 @@ mod gpu;
 mod ime;
 mod input;
 mod keys;
+mod mobile;
 mod playback;
 mod prefs;
 mod textures;

@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+def sdkApi = providers.gradleProperty('filmcraftAndroidSdk').orElse('36').get().toInteger()
+
+android {
+    namespace 'com.offquantum.filmcraft.android'
+    compileSdk sdkApi
+    defaultConfig {
+        applicationId 'com.offquantum.filmcraft.android'
+        minSdk 28
+        targetSdk sdkApi
+        versionCode 2
+        versionName '0.20.1-android-mobile-dev'
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+    sourceSets {
+        main.jniLibs.srcDirs = ['src/main/jniLibs']
+        main.assets.srcDirs += [layout.buildDirectory.dir('generated/android-license-assets').get().asFile]
+    }
+}
+
+def nativeLibrary = file('src/main/jniLibs/arm64-v8a/libfilmcraft_android.so')
+tasks.register('verifyNativeLibrary') {
+    doLast {
+        if (!nativeLibrary.isFile()) {
+            throw new GradleException('Missing native Rust library. Run scripts/build-android.sh from the repository root.')
+        }
+    }
+}
+tasks.register('stageAndroidLicenses', Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include 'NOTICE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md'
+    }
+    from(new File(rootProject.projectDir.parentFile, 'assets/fonts')) {
+        include 'OFL-*.txt'
+    }
+    into layout.buildDirectory.dir('generated/android-license-assets/licenses')
+}
+tasks.named('preBuild').configure {
+    dependsOn 'verifyNativeLibrary', 'stageAndroidLicenses'
+}
