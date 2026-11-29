@@ -64,6 +64,18 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
         // buttons so they win where they overlap; a right-click on one still opens the menu, since it
         // takes only the click. Automation ids `timeline.track.<V1|A1…>.menu.<item>`.
         track_header_popup(app, ui, visible, &label, r.track, r.kind == TrackKind::Video, &mut header_menu);
+        if cfg!(target_os = "android") {
+            let targeted = tg.targeted.contains(&r.track);
+            let touch = visible.shrink(2.0);
+            let response = ui.interact(touch, egui::Id::unique(("android-track-target", r.track.0)), Sense::click());
+            p.rect_filled(touch, 5.0, if targeted { t.accent } else { t.header_bg });
+            p.text(touch.center(), Align2::CENTER_CENTER, if tr.locked { format!("{label} L") } else { label.clone() }, Tokens::ui(13.0), t.text);
+            app.auto.add(&format!("timeline.track.{label}.target"), touch, "Toggle track targeting");
+            if response.clicked() {
+                actions.push(("timeline.setTargeting".into(), json!({"track": r.track.0, "targeted": !targeted})));
+            }
+            continue;
+        }
         // 0. colour label (#1186): a tint over the header, and the strip at its left edge, which
         // opens the colour menu
         let strip = Rect::from_min_max(hrect.min, pos2(hrect.min.x + 9.0, hrect.max.y));

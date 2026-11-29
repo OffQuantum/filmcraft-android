@@ -61,11 +61,11 @@ pub(crate) use waveforms::request_peaks;
 #[cfg(test)]
 use waveforms::{source_peaks, waveform_display_gain, waveform_zone_height};
 
-const TOP_H: f32 = 58.0; // timecode + toolbar (left) / ruler (right)
+const TOP_H: f32 = if cfg!(target_os = "android") { 44.0 } else { 58.0 }; // timecode + toolbar (left) / ruler (right)
 const RULER_H: f32 = 44.0;
 const SCROLLBAR_H: f32 = 17.0;
 const DIVIDER_H: f32 = 5.0;
-const MASTER_H: f32 = 34.0;
+const MASTER_H: f32 = if cfg!(target_os = "android") { 0.0 } else { 34.0 };
 /// The selected gap between two clips (#648, #668).
 const GAP_FILL: Color32 = Color32::from_gray(224);
 /// Duplicate frame marker colors, one per master clip with duplicate frames in the order they
@@ -413,11 +413,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let f = app.ui.timeline.split + div_resp.drag_delta().y / (tracks_area.height() - DIVIDER_H).max(1.0);
         app.ui.timeline.split = f.clamp(0.1, 0.9);
     }
-    // master track
-    let master = Rect::from_min_max(pos2(rect.min.x, tracks_area.max.y - MASTER_H), pos2(content.max.x, tracks_area.max.y));
-    painter.rect_filled(master, 0.0, t.tl_header_bg);
-    painter.text(pos2(rect.min.x + 44.0, master.center().y), Align2::LEFT_CENTER, tl!("Mix"), Tokens::ui(11.5), t.text);
-    mix_volume(app, ui, seq, Rect::from_min_max(pos2(rect.min.x + header_w - 72.0, master.min.y + 6.0), pos2(rect.min.x + header_w - 8.0, master.max.y - 6.0)));
+    if !cfg!(target_os = "android") {
+        // master track
+        let master = Rect::from_min_max(pos2(rect.min.x, tracks_area.max.y - MASTER_H), pos2(content.max.x, tracks_area.max.y));
+        painter.rect_filled(master, 0.0, t.tl_header_bg);
+        painter.text(pos2(rect.min.x + 44.0, master.center().y), Align2::LEFT_CENTER, tl!("Mix"), Tokens::ui(11.5), t.text);
+        mix_volume(app, ui, seq, Rect::from_min_max(pos2(rect.min.x + header_w - 72.0, master.min.y + 6.0), pos2(rect.min.x + header_w - 8.0, master.max.y - 6.0)));
+    }
 
     // ---- caption tracks
     if cap_n > 0 {
@@ -438,7 +440,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         painter.add(egui::Shape::convex_polygon(head.to_vec(), t.playhead, Stroke::NONE));
         // a path, not a line segment: egui rounds line segments to whole pixels, so while playing
         // the line would move in uneven pixel steps and part from its head
-        painter.add(egui::Shape::line(vec![pos2(px, tip), pos2(px, content.max.y)], Stroke::new(1.0, t.playhead)));
+        painter.add(egui::Shape::line(vec![pos2(px, tip), pos2(px, content.max.y)], Stroke::new(if cfg!(target_os = "android") { 2.0 } else { 1.0 }, t.playhead)));
     }
     // snap indicator
     if let Some(sx) = app.tl.snap_x.take() {

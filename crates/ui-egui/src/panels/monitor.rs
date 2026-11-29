@@ -233,7 +233,16 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which)
     let separate_source_drag = which == Which::Source && stacked_controls && rect.width() < 310.0;
     let source_drag_h = if separate_source_drag { 26.0 } else { 0.0 };
     let cinema = app.ui.fullscreen_program && which == Which::Program;
-    let (controls_h, pad) = if cinema { (0.0, 0.0) } else { (28.0 + 24.0 + 15.0 + 36.0 + if stacked_controls { 26.0 } else { 0.0 } + source_drag_h, 4.0) };
+    let (controls_h, pad) = if cinema {
+        (0.0, 0.0)
+    } else if cfg!(target_os = "android") {
+        (48.0, 3.0)
+    } else {
+        (28.0 + 24.0 + 15.0 + 36.0 + if stacked_controls { 26.0 } else { 0.0 } + source_drag_h, 4.0)
+    };
+    if rect.height() <= controls_h + 4.0 {
+        return;
+    }
     let video_area = Rect::from_min_max(rect.min + vec2(pad, pad), pos2(rect.max.x - pad, rect.max.y - controls_h));
     // the Source monitor's time ruler starts at `origin` (a subclip restricted to its range)
     let mut origin = Tick::ZERO;
@@ -428,6 +437,23 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which)
     if pic_resp.double_clicked() && which == Which::Source {
         // (Premiere opens the clip's settings; we show info)
         app.ui.status = name.clone();
+    }
+
+    if cfg!(target_os = "android") {
+        let row = Rect::from_min_max(pos2(rect.min.x, rect.max.y - 48.0), rect.max);
+        let playing = if which == Which::Source { app.source_playback.clock.playing } else { app.playback.playing };
+        let actions = [("Prev", "playhead.stepBack"), (if playing { "Pause" } else { "Play" }, "playback.toggle"), ("Next", "playhead.stepForward")];
+        let w = row.width() / actions.len() as f32;
+        for (i, (label, command)) in actions.into_iter().enumerate() {
+            let r = Rect::from_min_size(pos2(row.min.x + i as f32 * w, row.min.y), vec2(w, row.height()));
+            let response = ui.interact(r, egui::Id::unique(("android-monitor", prefix, command)), Sense::click());
+            ui.painter().rect_filled(r.shrink(2.0), 6.0, if i == 1 { t.accent } else { t.header_bg });
+            ui.painter().with_clip_rect(r).text(r.center(), Align2::CENTER_CENTER, label, Tokens::ui(13.0), if i == 1 { Color32::WHITE } else { t.text });
+            if response.clicked() {
+                invoke_transport(app, &ctx, which, command);
+            }
+        }
+        return;
     }
 
     // ---- controls row: timecode | zoom | res | wrench | duration
