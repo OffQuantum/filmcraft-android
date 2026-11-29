@@ -12,5 +12,19 @@ if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
 fi
 cargo ndk -t arm64-v8a --platform 28 -o android/app/src/main/jniLibs build --locked --release -p filmcraft-android
 sdk_api="${FILMCRAFT_ANDROID_SDK:-36}"
-gradle -p android --no-daemon -PfilmcraftAndroidSdk="$sdk_api" :app:assembleDebug
+# Maven Central returned HTTP 429 on a previous CI run. Retry only transient
+# rate limiting, without rebuilding Rust or hiding genuine Gradle failures.
+gradle_log="$(mktemp)"
+trap 'rm -f -- "$gradle_log"' EXIT
+for attempt in 1 2 3; do
+    if gradle -p android --no-daemon -PfilmcraftAndroidSdk="$sdk_api" :app:assembleDebug 2>&1 | tee "$gradle_log"; then
+        break
+    else
+        result=$?
+        if [[ "$attempt" -eq 3 ]] || ! grep -Eq 'status code 429|HTTP[^0-9]*429|429 Too Many Requests' "$gradle_log"; then
+            exit "$result"
+        fi
+        sleep "$((attempt * 30))"
+    fi
+done
 echo "Debug APK: android/app/build/outputs/apk/debug/app-debug.apk"
