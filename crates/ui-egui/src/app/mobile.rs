@@ -24,7 +24,13 @@ const PAGES: [(Page, &str); 5] =
 
 fn button(ui: &mut egui::Ui, id: &str, rect: Rect, label: &str, selected: bool, t: Tokens) -> bool {
     let resp = ui.interact(rect, egui::Id::unique(("android", id)), Sense::click());
-    let fill = if selected { t.accent } else if resp.hovered() || resp.is_pointer_button_down_on() { t.pressed } else { t.header_bg };
+    let fill = if selected {
+        t.accent
+    } else if resp.hovered() || resp.is_pointer_button_down_on() {
+        t.pressed
+    } else {
+        t.header_bg
+    };
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     painter.rect_filled(rect.shrink(2.0), 7.0, fill);
     painter.text(rect.center(), Align2::CENTER_CENTER, label, Tokens::ui(13.0), if selected { Color32::WHITE } else { t.text });

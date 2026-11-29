@@ -418,7 +418,12 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let master = Rect::from_min_max(pos2(rect.min.x, tracks_area.max.y - MASTER_H), pos2(content.max.x, tracks_area.max.y));
         painter.rect_filled(master, 0.0, t.tl_header_bg);
         painter.text(pos2(rect.min.x + 44.0, master.center().y), Align2::LEFT_CENTER, tl!("Mix"), Tokens::ui(11.5), t.text);
-        mix_volume(app, ui, seq, Rect::from_min_max(pos2(rect.min.x + header_w - 72.0, master.min.y + 6.0), pos2(rect.min.x + header_w - 8.0, master.max.y - 6.0)));
+        mix_volume(
+            app,
+            ui,
+            seq,
+            Rect::from_min_max(pos2(rect.min.x + header_w - 72.0, master.min.y + 6.0), pos2(rect.min.x + header_w - 8.0, master.max.y - 6.0)),
+        );
     }
 
     // ---- caption tracks
@@ -440,7 +445,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         painter.add(egui::Shape::convex_polygon(head.to_vec(), t.playhead, Stroke::NONE));
         // a path, not a line segment: egui rounds line segments to whole pixels, so while playing
         // the line would move in uneven pixel steps and part from its head
-        painter.add(egui::Shape::line(vec![pos2(px, tip), pos2(px, content.max.y)], Stroke::new(if cfg!(target_os = "android") { 2.0 } else { 1.0 }, t.playhead)));
+        painter
+            .add(egui::Shape::line(vec![pos2(px, tip), pos2(px, content.max.y)], Stroke::new(if cfg!(target_os = "android") { 2.0 } else { 1.0 }, t.playhead)));
     }
     // snap indicator
     if let Some(sx) = app.tl.snap_x.take() {
